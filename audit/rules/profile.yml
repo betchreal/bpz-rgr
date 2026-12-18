@@ -1,0 +1,24 @@
+rules:
+  - id: jinja-safe-filter
+    languages: [generic]
+    severity: ERROR
+    message: "Фільтр |safe вимикає автоекранування Jinja: можливий XSS (CWE-79)"
+    metadata:
+      cwe: "CWE-79"
+    paths:
+      include: ["*.html"]
+    pattern-regex: '\{\{[^}]*\|\s*safe[^}]*\}\}'
+  - id: flask-fstring-html-response
+    languages: [python]
+    severity: ERROR
+    message: "Маршрут повертає f-рядок як HTML без екранування: можливий XSS (CWE-79)"
+    metadata:
+      cwe: "CWE-79"
+    patterns:
+      - pattern-inside: |
+          @app.route(...)
+          def $F(...):
+              ...
+      - pattern-either:
+          - pattern: return f"...", $CODE
+          - pattern: return f"..."
