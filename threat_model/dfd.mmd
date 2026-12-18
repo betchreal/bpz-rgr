@@ -1,18 +1,33 @@
-%% Шаблон DFD у нотації Mermaid. Замініть на елементи своєї системи.
 flowchart LR
-    user([Користувач]):::ext
-    subgraph TB1[Межа довіри: застосунок]
-        web[Вебсервер]
-        app[Прикладна логіка]
+    user([Браузер користувача]):::ext
+    subgraph TB0[Межа довіри: клієнт]
+        jar[(Cookie: session, prefs)]
     end
-    subgraph TB2[Межа довіри: сховище]
-        db[(База даних)]
+    subgraph TB1[Межа довіри: хост, 127.0.0.1:8080]
+        proxy[Проксі nginx]
     end
-    user -->|HTTPS запит| web
-    web --> app
-    app -->|SQL| db
-    db -->|дані| app
-    app -->|HTML| web
-    web -->|відповідь| user
+    subgraph TB2[Межа довіри: ізольована мережа стенда]
+        app[Застосунок Flask]
+        db[(SQLite: users, documents, comments)]
+        fs[(Файлове сховище /app/storage)]
+        internal[Внутрішня служба internal:5001]
+        subgraph TB3[Межа довіри: ОС контейнера]
+            shell[Оболонка /bin/sh]
+        end
+    end
+    user -->|HTTP-запит: логін, пароль, q, коментар, name, url, host| proxy
+    jar -->|Cookie у запиті| user
+    user -->|Set-Cookie| jar
+    proxy -->|запит без змін| app
+    app -->|HTML-відповідь, Set-Cookie| proxy
+    proxy -->|HTTP-відповідь| user
+    app -->|SQL-запит| db
+    db -->|рядки таблиць| app
+    app -->|шлях до файлу| fs
+    fs -->|вміст файлу| app
+    app -->|HTTP-запит за параметром url| internal
+    internal -->|відповідь служби| app
+    app -->|рядок команди ping| shell
+    shell -->|stdout, stderr| app
 
     classDef ext fill:#eee,stroke:#333;
