@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import os
 import pickle  # noqa: S403 — навмисно вразливе, див. маршрут /prefs
+import re
 import sqlite3
 import subprocess  # noqa: S404 — навмисно вразливе, див. маршрут /admin/ping
 import urllib.request
@@ -70,17 +71,10 @@ def login():
     if request.method == "POST":
         login_name = request.form.get("login", "")
         password = request.form.get("password", "")
-        # ВРАЗЛИВІСТЬ 2 (CWE-89): SQL-ін'єкція через конкатенацію рядків.
-        # Обхід автентифікації: login = admin' --
-        query = (
-            "SELECT * FROM users WHERE login = '" + login_name + "'"
-            " AND password_hash = '" + _weak_hash(password) + "'"
-        )
-        try:
-            row = db().execute(query).fetchone()
-        except sqlite3.Error as exc:
-            # ВРАЗЛИВІСТЬ 3 (CWE-209): текст помилки СУБД потрапляє користувачеві.
-            return render_template("login.html", error=f"Помилка запиту: {exc}\nЗапит: {query}")
+        row = db().execute(
+            "SELECT * FROM users WHERE login = ? AND password_hash = ?",
+            (login_name, _weak_hash(password)),
+        ).fetchone()
         if row:
             session["uid"] = row["id"]
             # Ідентифікатор сесії не оновлюється після входу — фіксація сесії (CWE-384).
@@ -181,7 +175,7 @@ def download():
         with open(path, "rb") as fh:
             return fh.read(), 200, {"Content-Type": "text/plain; charset=utf-8"}
     except OSError as exc:
-        return f"Не вдалося прочитати {path}: {exc}", 404
+        return "Файл не знайдено", 404
 
 
 @app.route("/fetch")
@@ -195,7 +189,7 @@ def fetch():
         with urllib.request.urlopen(url, timeout=3) as resp:  # noqa: S310
             return resp.read()[:4096], 200, {"Content-Type": "text/plain; charset=utf-8"}
     except Exception as exc:  # noqa: BLE001
-        return f"Помилка запиту: {exc}", 502
+        return "Помилка запиту", 502
 
 
 @app.route("/prefs")
@@ -221,9 +215,10 @@ def admin_users():
 @app.route("/admin/ping")
 def admin_ping():
     host = request.args.get("host", "127.0.0.1")
-    # ВРАЗЛИВІСТЬ 13 (CWE-78): ін'єкція команди операційної системи.
-    out = subprocess.run(  # noqa: S602
-        f"ping -c 1 {host}", shell=True, capture_output=True, text=True, timeout=5
+    if not re.fullmatch(r"(?!-)[A-Za-z0-9.\-]{1,253}", host):
+        return "Некоректний вузол", 400
+    out = subprocess.run(
+        ["ping", "-c", "1", host], shell=False, capture_output=True, text=True, timeout=5
     )
     return f"<pre>{out.stdout}{out.stderr}</pre>"
 

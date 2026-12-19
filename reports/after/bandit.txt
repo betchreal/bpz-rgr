@@ -1,0 +1,143 @@
+Run started:2026-12-18 17:09:42.034762
+
+Test results:
+>> Issue: [B403:blacklist] Consider possible security implications associated with pickle module.
+   Severity: Low   Confidence: High
+   CWE: CWE-502 (https://cwe.mitre.org/data/definitions/502.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b403-import-pickle
+   Location: /work/target/app.py:22:0
+21	import os
+22	import pickle  # noqa: S403 — навмисно вразливе, див. маршрут /prefs
+23	import re
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: /work/target/app.py:25:0
+24	import sqlite3
+25	import subprocess  # noqa: S404 — навмисно вразливе, див. маршрут /admin/ping
+26	import urllib.request
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b108_hardcoded_tmp_directory.html
+   Location: /work/target/app.py:30:39
+29	
+30	DB_PATH = os.environ.get("VULNAPP_DB", "/tmp/vulnapp.db")
+31	UPLOAD_DIR = "/app/storage"
+
+--------------------------------------------------
+>> Issue: [B324:hashlib] Use of weak MD5 hash for security. Consider usedforsecurity=False
+   Severity: High   Confidence: High
+   CWE: CWE-327 (https://cwe.mitre.org/data/definitions/327.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b324_hashlib.html
+   Location: /work/target/app.py:95:11
+94	    import hashlib
+95	    return hashlib.md5(password.encode()).hexdigest()  # noqa: S324
+96	
+
+--------------------------------------------------
+>> Issue: [B310:blacklist] Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.
+   Severity: Medium   Confidence: High
+   CWE: CWE-22 (https://cwe.mitre.org/data/definitions/22.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b310-urllib-urlopen
+   Location: /work/target/app.py:189:13
+188	    try:
+189	        with urllib.request.urlopen(url, timeout=3) as resp:  # noqa: S310
+190	            return resp.read()[:4096], 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+--------------------------------------------------
+>> Issue: [B301:blacklist] Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.
+   Severity: Medium   Confidence: High
+   CWE: CWE-502 (https://cwe.mitre.org/data/definitions/502.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b301-pickle
+   Location: /work/target/app.py:201:11
+200	    # ВРАЗЛИВІСТЬ 11 (CWE-502): десеріалізація недовіреного вмісту cookie.
+201	    data = pickle.loads(base64.b64decode(raw))  # noqa: S301
+202	    return f"Налаштування: {data}", 200
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b607_start_process_with_partial_path.html
+   Location: /work/target/app.py:220:10
+219	        return "Некоректний вузол", 400
+220	    out = subprocess.run(
+221	        ["ping", "-c", "1", host], shell=False, capture_output=True, text=True, timeout=5
+222	    )
+223	    return f"<pre>{out.stdout}{out.stderr}</pre>"
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: /work/target/app.py:221:10
+220	    out = subprocess.run(
+221	        ["ping", "-c", "1", host], shell=False, capture_output=True, text=True, timeout=5
+222	    )
+223	    return f"<pre>{out.stdout}{out.stderr}</pre>"
+224	
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: /work/target/app.py:232:17
+231	    # лише на 127.0.0.1 (див. docker-compose.yml).
+232	    app.run(host="0.0.0.0", port=5000, debug=False)  # noqa: S104
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: /work/target/internal.py:31:17
+30	if __name__ == "__main__":
+31	    app.run(host="0.0.0.0", port=5001)
+
+--------------------------------------------------
+>> Issue: [B324:hashlib] Use of weak MD5 hash for security. Consider usedforsecurity=False
+   Severity: High   Confidence: High
+   CWE: CWE-327 (https://cwe.mitre.org/data/definitions/327.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b324_hashlib.html
+   Location: /work/target/seed.py:69:20
+68	            "INSERT INTO users (login, password_hash, full_name, email, role) VALUES (?, ?, ?, ?, ?)",
+69	            (login, hashlib.md5(password.encode()).hexdigest(), name, email, role),
+70	        )
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b108_hardcoded_tmp_directory.html
+   Location: /work/target/seed.py:85:40
+84	if __name__ == "__main__":
+85	    path = os.environ.get("VULNAPP_DB", "/tmp/vulnapp.db")
+86	    seed(path)
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 255
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 4
+		Medium: 6
+		High: 2
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 4
+		High: 8
+Files skipped (0):
